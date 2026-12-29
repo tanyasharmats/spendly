@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Terms and Conditions — Spendly{% endblock %}
+
+{% block head %}
+<style>
+    .terms { max-width: 720px; margin: 0 auto; padding: 4rem 2rem; }
+    .terms-title {
+        font-family: var(--font-display);
+        font-size: clamp(2rem, 4vw, 2.75rem);
+        line-height: 1.2;
+    }
+    .terms-updated { font-size: 0.9rem; color: var(--ink-muted); margin-bottom: 2rem; }
+    .terms h2 {
+        font-family: var(--font-display);
+        font-size: 1.4rem;
+        font-weight: 400;
+        margin: 2rem 0 0.5rem;
+    }
+    .terms p, .terms ul { color: var(--ink-soft); line-height: 1.7; margin-bottom: 0.75rem; }
+    .terms ul { padding-left: 1.25rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<article class="terms">
+    <h1 class="terms-title">Terms and Conditions</h1>
+    <p class="terms-updated">Last updated: 29 December 2026</p>
+
+    <p>These terms apply to your use of Spendly, a personal expense tracking app. Please read them before using the service.</p>
+
+    <h2>1. Acceptance of Terms</h2>
+    <p>By creating an account or using Spendly, you agree to these terms. If you do not agree with them, please do not use the service.</p>
+
+    <h2>2. Use of Service</h2>
+    <p>Spendly is provided to help you record and review your personal spending. When using it, you agree to:</p>
+    <ul>
+        <li>Provide accurate information when you create an account.</li>
+        <li>Keep your password private and take responsibility for activity on your account.</li>
+        <li>Use the service only for lawful purposes.</li>
+        <li>Not attempt to disrupt the service or access another person's account or data.</li>
+    </ul>
+
+    <h2>3. User Data</h2>
+    <p>The expenses and other details you enter remain yours. You allow us to store and process them only as needed to provide the service to you.</p>
+    <p>You are responsible for the accuracy of what you enter. We recommend keeping your own copy of any records you need for tax, legal or accounting purposes.</p>
+
+    <h2>4. Limitations of Liability</h2>
+    <p>Spendly is a record-keeping tool. It does not provide financial, tax or investment advice, and you are responsible for the decisions you make using it.</p>
+    <p>The service is provided "as is", without a guarantee that it will always be available or free of errors. To the extent permitted by law, we are not liable for financial loss, loss of data or indirect damages arising from your use of the service.</p>
+
+    <h2>5. Changes to Terms</h2>
+    <p>We may update these terms from time to time. When we do, we will post the new version on this page and change the date at the top. By continuing to use Spendly after an update, you accept the revised terms.</p>
+</article>
+
+{% endblock %}
