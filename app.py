@@ -1,18 +1,42 @@
+import os
 import re
 import sqlite3
 
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, g, redirect, render_template, request, session, url_for
 
-from database.db import create_user, get_db, init_db, seed_db
+from database.db import (
+    create_user,
+    get_db,
+    get_user_by_id,
+    init_db,
+    seed_db,
+    verify_user,
+)
 
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 MIN_PASSWORD_LENGTH = 8
 
+# Anyone who knows the secret key can forge a session, so this public fallback is
+# for local development only. Set SECRET_KEY everywhere else.
+DEV_ONLY_SECRET_KEY = "dev-only-insecure-key"
+
 app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY") or DEV_ONLY_SECRET_KEY
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 with app.app_context():
     init_db()
     seed_db()
+
+
+@app.before_request
+def load_current_user():
+    """Set g.user to the signed-in user's row, or None, on every request."""
+    user_id = session.get("user_id")
+    g.user = get_user_by_id(user_id) if user_id is not None else None
+    if user_id is not None and g.user is None:
+        # The account no longer exists.
+        session.clear()
 
 
 # ------------------------------------------------------------------ #
@@ -37,6 +61,9 @@ def validate_registration(name, email, password):
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    if g.user:
+        return redirect(url_for("landing"))
+
     if request.method == "GET":
         return render_template("register.html")
 
@@ -57,9 +84,37 @@ def register():
     return redirect(url_for("login", registered=1))
 
 
-@app.route("/login")
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    return render_template("login.html")
+    if g.user:
+        return redirect(url_for("landing"))
+
+    if request.method == "GET":
+        return render_template("login.html")
+
+    email = request.form.get("email", "").strip()
+    password = request.form.get("password", "")
+
+    if not email or not password:
+        error = "Please fill in all fields."
+        return render_template("login.html", error=error, email=email), 400
+
+    user = verify_user(email, password)
+    if user is None:
+        # Same message for both cases, so it does not reveal which one was wrong.
+        error = "Incorrect email or password."
+        return render_template("login.html", error=error, email=email), 401
+
+    session.clear()
+    session["user_id"] = user["id"]
+    return redirect(url_for("landing"))
+
+
+# POST only, so that a link or prefetch cannot sign the user out.
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
 
 
 @app.route("/terms")
@@ -75,11 +130,6 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/logout")
-def logout():
-    return "Logout — coming in Step 3"
-
 
 @app.route("/profile")
 def profile():
