@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Spendly is a personal expense tracker (amounts in ₹) built with Flask, server-rendered Jinja templates, and plain CSS/JS. SQLite is planned but not implemented yet. It is a step-by-step teaching project: much of the code is deliberately a stub labelled with the step that will implement it. Implement only the step being asked for, and leave the other stubs in place.
+Spendly is a personal expense tracker (amounts in ₹) built with Flask, server-rendered Jinja templates, plain CSS/JS, and SQLite through the standard `sqlite3` module (no ORM). It is a step-by-step teaching project: much of the code is deliberately a stub labelled with the step that will implement it. Implement only the step being asked for, and leave the other stubs in place.
 
 ## Commands
 
@@ -17,15 +17,30 @@ python -m pytest                                   # all tests
 python -m pytest tests/test_x.py::test_name        # single test
 ```
 
-There are no tests yet, though `pytest` and `pytest-flask` are installed. Use `python -m pytest` rather than bare `pytest`: it puts the repo root on the import path so tests can `import app`. `pytest-flask` needs an `app` fixture, to be defined in a `conftest.py`. No linter or build step is configured.
+Use `python -m pytest` rather than bare `pytest`: it puts the repo root on the import path. Tests use the `client` fixture from `pytest-flask`, which relies on the `app` fixture in `tests/conftest.py`. That fixture points `DB_PATH` at a temporary database, seeded with only the demo data, before importing `app`. Never import `app` at the top of a test file, because that would touch the real database. No linter or build step is configured.
+
+## Roadmap
+
+Specs live in `.claude/specs/<step>-<slug>.md`. Mark a step complete here once it is implemented.
+
+- [x] Step 1: Database setup
+- [x] Step 2: Registration
+- [ ] Step 3: Login and logout
+- [ ] Step 4: Profile page
+- [ ] Step 7: Add expense
+- [ ] Step 8: Edit expense
+- [ ] Step 9: Delete expense
+
+Steps 5 and 6 are not defined in the code yet.
 
 ## Current state
 
 - `app.py` holds the single module-level `app` and every route (no blueprints or app factory).
-- **Working pages:** `/`, `/terms`, `/privacy`. `/login` and `/register` only render their forms.
-- **Forms not wired up:** the login and register templates POST to `/login` and `/register`, but those routes accept GET only, so submitting returns 405. Both templates already display an `error` variable if one is passed.
+- **Working pages:** `/`, `/terms`, `/privacy`, `/register`. Registering creates the user and redirects to `/login?registered=1`, which shows a confirmation; it does not sign the user in.
+- **Form not wired up:** the login template POSTs to `/login`, but that route accepts GET only, so submitting returns 405 (Step 3). The template already displays an `error` variable if one is passed.
 - **Stub routes returning plain strings:** `/logout` (Step 3), `/profile` (Step 4), `/expenses/add` (Step 7), `/expenses/<id>/edit` (Step 8), `/expenses/<id>/delete` (Step 9).
-- **Database (Step 1):** `database/db.py` contains only comments specifying what to write: `get_db()` (SQLite connection with `row_factory` and foreign keys enabled), `init_db()` (`CREATE TABLE IF NOT EXISTS`), and `seed_db()` (sample development data). `.gitignore` expects the database file to be `expense_tracker.db`.
+- **Database:** `database/db.py` provides `get_db()` (new connection with `row_factory` and foreign keys enabled; the caller must close it), `init_db()` (creates the tables if missing), `seed_db()` (adds demo user `demo@spendly.com` / `demo123` and 8 expenses, only when `users` is empty), and `create_user()` (hashes the password; raises `sqlite3.IntegrityError` on a duplicate email). Emails are stored lowercase, so lowercase any email before looking it up. `app.py` calls `init_db()` and `seed_db()` at import time, so importing `app` in a test touches the real database. The file is `expense_tracker.db` in the repo root (`DB_PATH`), and is gitignored.
+- **Schema:** `users` (`id`, `name`, `email` unique, `password_hash`, `created_at`) and `expenses` (`id`, `user_id` → `users.id`, `amount` REAL, `category`, `date` as YYYY-MM-DD, `description` nullable, `created_at`). Categories are fixed: Food, Transport, Bills, Health, Entertainment, Shopping, Other.
 - No `secret_key` is set, so Flask sessions and `flash` will not work until one is added.
 
 ## Frontend conventions
