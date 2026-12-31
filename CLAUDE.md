@@ -25,7 +25,7 @@ Specs live in `.claude/specs/<step>-<slug>.md`. Mark a step complete here once i
 
 - [x] Step 1: Database setup
 - [x] Step 2: Registration
-- [ ] Step 3: Login and logout
+- [x] Step 3: Login and logout
 - [ ] Step 4: Profile page
 - [ ] Step 7: Add expense
 - [ ] Step 8: Edit expense
@@ -37,13 +37,14 @@ Steps 5 and 6 are not defined in the code yet.
 
 - `app.py` holds the single module-level `app` and every route (no blueprints or app factory).
 - **Working pages:** `/`, `/terms`, `/privacy`, `/register`. Registering creates the user and redirects to `/login?registered=1`, which shows a confirmation; it does not sign the user in.
-- **Form not wired up:** the login template POSTs to `/login`, but that route accepts GET only, so submitting returns 405 (Step 3). The template already displays an `error` variable if one is passed.
-- **Stub routes returning plain strings:** `/logout` (Step 3), `/profile` (Step 4), `/expenses/add` (Step 7), `/expenses/<id>/edit` (Step 8), `/expenses/<id>/delete` (Step 9).
-- **Database:** `database/db.py` provides `get_db()` (new connection with `row_factory` and foreign keys enabled; the caller must close it), `init_db()` (creates the tables if missing), `seed_db()` (adds demo user `demo@spendly.com` / `demo123` and 8 expenses, only when `users` is empty), and `create_user()` (hashes the password; raises `sqlite3.IntegrityError` on a duplicate email). Emails are stored lowercase, so lowercase any email before looking it up. `app.py` calls `init_db()` and `seed_db()` at import time, so importing `app` in a test touches the real database. The file is `expense_tracker.db` in the repo root (`DB_PATH`), and is gitignored.
+- **Login and logout:** `/login` stores only `user_id` in the Flask session and redirects to `/`. `/logout` is POST only, so sign out with a form, not a link. `/login` and `/register` redirect to `/` when already signed in.
+- **Current user:** a `before_request` function sets `g.user` to the signed-in user's row, or `None`, on every request. Use it in views and templates. No route requires login yet.
+- **Secret key:** read from the `SECRET_KEY` environment variable, with an insecure development-only fallback in `app.py`.
+- **Stub routes returning plain strings:** `/profile` (Step 4), `/expenses/add` (Step 7), `/expenses/<id>/edit` (Step 8), `/expenses/<id>/delete` (Step 9).
+- **Database:** `database/db.py` provides `get_db()` (new connection with `row_factory` and foreign keys enabled; the caller must close it), `init_db()` (creates the tables if missing), `seed_db()` (adds demo user `demo@spendly.com` / `demo123` and 8 expenses, only when `users` is empty), `create_user()` (hashes the password; raises `sqlite3.IntegrityError` on a duplicate email), `get_user_by_id()`, and `verify_user()` (checks an email and password). The last two return a row or `None`. Emails are stored lowercase, so lowercase any email before looking it up. `app.py` calls `init_db()` and `seed_db()` at import time, so importing `app` in a test touches the real database. The file is `expense_tracker.db` in the repo root (`DB_PATH`), and is gitignored.
 - **Schema:** `users` (`id`, `name`, `email` unique, `password_hash`, `created_at`) and `expenses` (`id`, `user_id` → `users.id`, `amount` REAL, `category`, `date` as YYYY-MM-DD, `description` nullable, `created_at`). Categories are fixed: Food, Transport, Bills, Health, Entertainment, Shopping, Other.
-- No `secret_key` is set, so Flask sessions and `flash` will not work until one is added.
 
 ## Frontend conventions
 
-- Every page extends `templates/base.html`, which provides the navbar, footer, and the blocks `title`, `head`, `content`, and `scripts`. The navbar always shows the signed-out links.
+- Every page extends `templates/base.html`, which provides the navbar, footer, and the blocks `title`, `head`, `content`, and `scripts`. The navbar shows the user's name and a "Sign out" button when `g.user` is set, otherwise the signed-out links.
 - Shared styles are in `static/css/style.css`, divided by section banner comments, with colors, fonts, and radii defined as CSS variables in `:root`. Use those variables instead of hardcoded values. Styles used by only one page can go in a `<style>` in that page's `head` block, as `terms.html` and `privacy.html` do.
