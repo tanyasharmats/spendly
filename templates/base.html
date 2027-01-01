@@ -20,7 +20,7 @@
             </a>
             <div class="nav-links">
                 {% if g.user %}
-                <span class="nav-user">{{ g.user.name }}</span>
+                <a href="{{ url_for('profile') }}" class="nav-user">{{ g.user.name }}</a>
                 <form method="POST" action="{{ url_for('logout') }}">
                     <button type="submit" class="nav-cta">Sign out</button>
                 </form>
