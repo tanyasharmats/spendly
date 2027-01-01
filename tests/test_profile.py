@@ -1,7 +1,8 @@
 import re
+from datetime import datetime
 from pathlib import Path
 
-from database.db import create_user
+from database.db import create_user, verify_user
 
 DEMO = {"email": "demo@spendly.com", "password": "demo123"}
 TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "profile.html"
@@ -24,7 +25,8 @@ def test_shows_user_card(client):
     page = get_profile(client)
     assert '<h1 class="profile-name">Demo User</h1>' in page
     assert "demo@spendly.com" in page
-    assert "Member since December 2026" in page
+    created_at = datetime.fromisoformat(verify_user(**DEMO)["created_at"])
+    assert f"Member since {created_at:%B %Y}" in page
 
 
 def test_shows_summary_stats(client):

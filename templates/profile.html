@@ -99,6 +99,7 @@
         margin-bottom: 0.25rem;
         font-size: 0.9rem;
     }
+    .profile-percent { color: var(--ink-muted); }
     .profile-bar {
         appearance: none;
         display: block;
@@ -176,7 +177,7 @@
 
     <div class="profile-columns">
         <section class="profile-card">
-            <h2 class="profile-heading" id="transactions-heading">Transaction history</h2>
+            <h2 class="profile-heading" id="transactions-heading">Recent transactions</h2>
             {# Focusable so that keyboard users can scroll it on narrow screens. #}
             <div class="profile-table-wrap" role="region" aria-labelledby="transactions-heading" tabindex="0">
                 <table class="profile-table">
@@ -208,10 +209,10 @@
                 {% for category in categories %}
                 <li class="cat-{{ category.name|lower }}">
                     <div class="profile-category-text">
-                        <span>{{ category.name }}</span>
-                        <span class="profile-amount">{{ rupees(category.total) }}</span>
+                        <span>{{ category.name }} <span class="profile-percent">{{ category.pct }}%</span></span>
+                        <span class="profile-amount">{{ rupees(category.amount) }}</span>
                     </div>
-                    <progress class="profile-bar" value="{{ category.total }}" max="{{ stats.total_spent }}" aria-label="{{ category.name }}, share of total spending"></progress>
+                    <progress class="profile-bar" value="{{ category.amount }}" max="{{ stats.total_spent }}" aria-label="{{ category.name }}, share of total spending"></progress>
                 </li>
                 {% endfor %}
             </ul>
