@@ -27,7 +27,7 @@ Specs live in `.claude/specs/<step>-<slug>.md`. Mark a step complete here once i
 - [x] Step 2: Registration
 - [x] Step 3: Login and logout
 - [x] Step 4: Profile page (design only, with hardcoded data)
-- [ ] Step 5: Connect the profile page to the database
+- [x] Step 5: Connect the profile page to the database
 - [ ] Step 7: Add expense
 - [ ] Step 8: Edit expense
 - [ ] Step 9: Delete expense
@@ -38,12 +38,13 @@ Step 6 is not defined in the code yet.
 
 - `app.py` holds the single module-level `app` and every route (no blueprints or app factory).
 - **Working pages:** `/`, `/terms`, `/privacy`, `/register`. Registering creates the user and redirects to `/login?registered=1`, which shows a confirmation; it does not sign the user in.
-- **Profile page:** `/profile` requires login and shows the same hardcoded data to every user, set in the view in `app.py`. Step 5 replaces it with real queries.
+- **Profile page:** `/profile` requires login and shows the signed-in user's details, stats, 10 most recent transactions, and category breakdown, using `database/queries.py`.
 - **Login and logout:** `/login` stores only `user_id` in the Flask session and redirects to `/profile`. `/logout` is POST only, so sign out with a form, not a link. `/login` and `/register` redirect to `/profile` when already signed in.
 - **Current user:** a `before_request` function sets `g.user` to the signed-in user's row, or `None`, on every request. Use it in views and templates. `/profile` is the only route that requires login: it redirects to `/login` when `session.get("user_id")` is missing.
 - **Secret key:** read from the `SECRET_KEY` environment variable, with an insecure development-only fallback in `app.py`.
 - **Stub routes returning plain strings:** `/expenses/add` (Step 7), `/expenses/<id>/edit` (Step 8), `/expenses/<id>/delete` (Step 9).
 - **Database:** `database/db.py` provides `get_db()` (new connection with `row_factory` and foreign keys enabled; the caller must close it), `init_db()` (creates the tables if missing), `seed_db()` (adds demo user `demo@spendly.com` / `demo123` and 8 expenses, only when `users` is empty), `create_user()` (hashes the password; raises `sqlite3.IntegrityError` on a duplicate email), `get_user_by_id()`, and `verify_user()` (checks an email and password). The last two return a row or `None`. Emails are stored lowercase, so lowercase any email before looking it up. `app.py` calls `init_db()` and `seed_db()` at import time, so importing `app` in a test touches the real database. The file is `expense_tracker.db` in the repo root (`DB_PATH`), and is gitignored.
+- **Profile queries:** `database/queries.py` holds read-only helpers that return plain dicts ready for display (dates and `member_since` are already formatted): `get_user_by_id()`, `get_summary_stats()`, `get_recent_transactions()`, and `get_category_breakdown()`. Its `get_user_by_id()` omits the password hash and is separate from the one in `db.py`, so call these as `queries.<name>()`.
 - **Schema:** `users` (`id`, `name`, `email` unique, `password_hash`, `created_at`) and `expenses` (`id`, `user_id` → `users.id`, `amount` REAL, `category`, `date` as YYYY-MM-DD, `description` nullable, `created_at`). Categories are fixed: Food, Transport, Bills, Health, Entertainment, Shopping, Other.
 
 ## Frontend conventions
