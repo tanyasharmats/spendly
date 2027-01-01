@@ -38,7 +38,7 @@ def test_login_redirects_and_persists_across_pages(client):
     assert_signed_out(client)
     response = client.post("/login", data=DEMO)
     assert response.status_code == 302
-    assert response.location == "/"
+    assert response.location == "/profile"
 
     for path in ["/", "/terms", "/privacy"]:
         page = client.get(path).text
@@ -125,7 +125,7 @@ def test_auth_pages_redirect_when_signed_in(client, path, method):
     data = {"name": "Asha Rao", "email": "asha@example.com", "password": "s3cret-pass"}
     response = client.open(path, method=method, data=data)
     assert response.status_code == 302
-    assert response.location == "/"
+    assert response.location == "/profile"
     assert count_users() == 1
     assert_signed_in(client)
 

@@ -26,25 +26,28 @@ Specs live in `.claude/specs/<step>-<slug>.md`. Mark a step complete here once i
 - [x] Step 1: Database setup
 - [x] Step 2: Registration
 - [x] Step 3: Login and logout
-- [ ] Step 4: Profile page
+- [x] Step 4: Profile page (design only, with hardcoded data)
+- [ ] Step 5: Connect the profile page to the database
 - [ ] Step 7: Add expense
 - [ ] Step 8: Edit expense
 - [ ] Step 9: Delete expense
 
-Steps 5 and 6 are not defined in the code yet.
+Step 6 is not defined in the code yet.
 
 ## Current state
 
 - `app.py` holds the single module-level `app` and every route (no blueprints or app factory).
 - **Working pages:** `/`, `/terms`, `/privacy`, `/register`. Registering creates the user and redirects to `/login?registered=1`, which shows a confirmation; it does not sign the user in.
-- **Login and logout:** `/login` stores only `user_id` in the Flask session and redirects to `/`. `/logout` is POST only, so sign out with a form, not a link. `/login` and `/register` redirect to `/` when already signed in.
-- **Current user:** a `before_request` function sets `g.user` to the signed-in user's row, or `None`, on every request. Use it in views and templates. No route requires login yet.
+- **Profile page:** `/profile` requires login and shows the same hardcoded data to every user, set in the view in `app.py`. Step 5 replaces it with real queries.
+- **Login and logout:** `/login` stores only `user_id` in the Flask session and redirects to `/profile`. `/logout` is POST only, so sign out with a form, not a link. `/login` and `/register` redirect to `/profile` when already signed in.
+- **Current user:** a `before_request` function sets `g.user` to the signed-in user's row, or `None`, on every request. Use it in views and templates. `/profile` is the only route that requires login: it redirects to `/login` when `session.get("user_id")` is missing.
 - **Secret key:** read from the `SECRET_KEY` environment variable, with an insecure development-only fallback in `app.py`.
-- **Stub routes returning plain strings:** `/profile` (Step 4), `/expenses/add` (Step 7), `/expenses/<id>/edit` (Step 8), `/expenses/<id>/delete` (Step 9).
+- **Stub routes returning plain strings:** `/expenses/add` (Step 7), `/expenses/<id>/edit` (Step 8), `/expenses/<id>/delete` (Step 9).
 - **Database:** `database/db.py` provides `get_db()` (new connection with `row_factory` and foreign keys enabled; the caller must close it), `init_db()` (creates the tables if missing), `seed_db()` (adds demo user `demo@spendly.com` / `demo123` and 8 expenses, only when `users` is empty), `create_user()` (hashes the password; raises `sqlite3.IntegrityError` on a duplicate email), `get_user_by_id()`, and `verify_user()` (checks an email and password). The last two return a row or `None`. Emails are stored lowercase, so lowercase any email before looking it up. `app.py` calls `init_db()` and `seed_db()` at import time, so importing `app` in a test touches the real database. The file is `expense_tracker.db` in the repo root (`DB_PATH`), and is gitignored.
 - **Schema:** `users` (`id`, `name`, `email` unique, `password_hash`, `created_at`) and `expenses` (`id`, `user_id` → `users.id`, `amount` REAL, `category`, `date` as YYYY-MM-DD, `description` nullable, `created_at`). Categories are fixed: Food, Transport, Bills, Health, Entertainment, Shopping, Other.
 
 ## Frontend conventions
 
-- Every page extends `templates/base.html`, which provides the navbar, footer, and the blocks `title`, `head`, `content`, and `scripts`. The navbar shows the user's name and a "Sign out" button when `g.user` is set, otherwise the signed-out links.
-- Shared styles are in `static/css/style.css`, divided by section banner comments, with colors, fonts, and radii defined as CSS variables in `:root`. Use those variables instead of hardcoded values. Styles used by only one page can go in a `<style>` in that page's `head` block, as `terms.html` and `privacy.html` do.
+- Every page extends `templates/base.html`, which provides the navbar, footer, and the blocks `title`, `head`, `content`, and `scripts`. The navbar shows the user's name, linked to `/profile`, and a "Sign out" button when `g.user` is set, otherwise the signed-out links.
+- Shared styles are in `static/css/style.css`, divided by section banner comments, with colors, fonts, and radii defined as CSS variables in `:root`. Use those variables instead of hardcoded values. Styles used by only one page can go in a `<style>` in that page's `head` block, as `terms.html`, `privacy.html`, and `profile.html` do.
+- Each expense category has a color variable (`--cat-food`) and a class (`cat-food`) that sets `--cat`. For a badge, use `class="category-badge cat-{{ category|lower }}"`. Always show the category name too, because some of the colors have low contrast.

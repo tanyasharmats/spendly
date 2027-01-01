@@ -19,6 +19,15 @@
     --border: #e4e1da;
     --border-soft: #eeebe4;
 
+    /* Expense categories. Always pair the color with the category's name. */
+    --cat-food: #00b894;
+    --cat-transport: #008a17;
+    --cat-bills: #f47230;
+    --cat-health: #f2a600;
+    --cat-entertainment: #ee7fac;
+    --cat-shopping: #257de0;
+    --cat-other: var(--ink-faint);
+
     --font-display: 'DM Serif Display', Georgia, serif;
     --font-body: 'DM Sans', system-ui, sans-serif;
 
@@ -538,6 +547,41 @@ button.nav-cta {
 .auth-switch a:hover { text-decoration: underline; }
 
 /* ------------------------------------------------------------------ */
+/* Category badges                                                     */
+/* ------------------------------------------------------------------ */
+
+/* Each class sets --cat, which badges and bars use as their color. */
+.cat-food { --cat: var(--cat-food); }
+.cat-transport { --cat: var(--cat-transport); }
+.cat-bills { --cat: var(--cat-bills); }
+.cat-health { --cat: var(--cat-health); }
+.cat-entertainment { --cat: var(--cat-entertainment); }
+.cat-shopping { --cat: var(--cat-shopping); }
+.cat-other { --cat: var(--cat-other); }
+
+.category-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.125rem 0.75rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--cat) 12%, var(--paper-card));
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.category-badge::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cat);
+}
+
+/* ------------------------------------------------------------------ */
 /* Footer                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -576,7 +620,7 @@ button.nav-cta {
 }
 
 @media (max-width: 600px) {
-    .nav-links a:not(.nav-cta) { display: none; }
+    .nav-links a:not(.nav-cta, .nav-user) { display: none; }
     .hero { padding: 2.5rem 1rem 0; }
     .hero-badge { height: 34px; padding: 0 16px; font-size: 14px; }
     .hero-title { font-size: 36px; line-height: 42px; margin: 24px 0 16px; }
