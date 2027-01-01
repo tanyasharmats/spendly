@@ -1,6 +1,8 @@
+import calendar
 import os
 import re
 import sqlite3
+from datetime import date
 
 from flask import Flask, g, redirect, render_template, request, session, url_for
 
@@ -125,18 +127,65 @@ def get_initials(name):
     return "".join(letters).upper()
 
 
+def parse_date(value):
+    """Return the date as YYYY-MM-DD, or None if blank. Raises ValueError if invalid."""
+    if not value:
+        return None
+    # fromisoformat also accepts forms such as 20260105, which would not compare
+    # correctly with the stored text, so convert back to one form.
+    return date.fromisoformat(value).isoformat()
+
+
+def validate_date_range(date_from, date_to):
+    """Return (date_from, date_to, error). Both dates are None if there is an error."""
+    try:
+        date_from, date_to = parse_date(date_from), parse_date(date_to)
+    except ValueError:
+        return None, None, "Please enter a valid date."
+    if date_from and date_to and date_from > date_to:
+        return None, None, "The start date must be on or before the end date."
+    return date_from, date_to, None
+
+
+def get_date_presets(today):
+    """Return the quick filter ranges, in whole calendar months ending with this one."""
+    last_day = calendar.monthrange(today.year, today.month)[1]
+    date_to = today.replace(day=last_day).isoformat()
+
+    presets = []
+    for label, months_back in [("This month", 0), ("Last 3 months", 2), ("Last 6 months", 5)]:
+        # Counting in months since year 0 handles ranges that cross a year boundary.
+        year, month = divmod(today.year * 12 + today.month - 1 - months_back, 12)
+        date_from = date(year, month + 1, 1).isoformat()
+        presets.append({"label": label, "date_from": date_from, "date_to": date_to})
+    presets.append({"label": "All time", "date_from": None, "date_to": None})
+    return presets
+
+
 @app.route("/profile")
 def profile():
     if not session.get("user_id"):
         return redirect(url_for("login"))
 
+    raw_from = request.args.get("date_from", "").strip()
+    raw_to = request.args.get("date_to", "").strip()
+    date_from, date_to, error = validate_date_range(raw_from, raw_to)
+
+    presets = get_date_presets(date.today())
+    for preset in presets:
+        preset["active"] = not error and (
+            (preset["date_from"], preset["date_to"]) == (date_from, date_to)
+        )
+
     user_id = session["user_id"]
     user = queries.get_user_by_id(user_id)
     user["initials"] = get_initials(user["name"])
 
-    transactions = queries.get_recent_transactions(user_id)
-    stats = queries.get_summary_stats(user_id)
-    categories = queries.get_category_breakdown(user_id)
+    transactions = queries.get_recent_transactions(
+        user_id, date_from=date_from, date_to=date_to
+    )
+    stats = queries.get_summary_stats(user_id, date_from, date_to)
+    categories = queries.get_category_breakdown(user_id, date_from, date_to)
 
     return render_template(
         "profile.html",
@@ -144,7 +193,13 @@ def profile():
         stats=stats,
         transactions=transactions,
         categories=categories,
-    )
+        presets=presets,
+        # After an error, show what was submitted so it can be corrected.
+        date_from=raw_from if error else date_from,
+        date_to=raw_to if error else date_to,
+        filtered=bool(date_from or date_to),
+        error=error,
+    ), 400 if error else 200
 
 
 @app.route("/terms")

@@ -42,6 +42,37 @@
     .profile-email { color: var(--ink-soft); }
     .profile-since { font-size: 0.875rem; color: var(--ink-muted); }
 
+    .profile-filter-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1rem 1.5rem;
+    }
+    .profile-presets { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .profile-preset {
+        padding: 0.5rem 0.875rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--ink-soft);
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-decoration: none;
+    }
+    .profile-preset:hover { border-color: var(--ink); color: var(--ink); }
+    .profile-preset.is-active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--paper);
+    }
+    .profile-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+    .profile-range .form-group { margin-bottom: 0; }
+    .profile-preset:focus-visible,
+    .profile-range .form-input:focus-visible,
+    .profile-range .btn-primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .profile-empty { color: var(--ink-muted); }
+
     .profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
     .profile-stat-label {
         display: flex;
@@ -125,6 +156,7 @@
         .profile-user { gap: 1rem; }
         .profile-avatar { width: 56px; height: 56px; font-size: 1.25rem; }
         .profile-name { font-size: 1.5rem; }
+        .profile-range { flex-direction: column; align-items: stretch; width: 100%; }
         .profile-stats { grid-template-columns: 1fr; gap: 1rem; }
         .profile-stat-value { font-size: 1.5rem; }
         .profile-columns { gap: 1rem; }
@@ -139,6 +171,7 @@
 {% macro icon() %}<svg class="profile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ caller() }}</svg>{% endmacro %}
 
 {% block content %}
+{% set empty_message = "No expenses in this period." if filtered else "No expenses yet." %}
 
 <div class="profile">
 
@@ -148,6 +181,30 @@
             <h1 class="profile-name">{{ user.name }}</h1>
             <p class="profile-email">{{ user.email }}</p>
             <p class="profile-since">Member since {{ user.member_since }}</p>
+        </div>
+    </section>
+
+    <section class="profile-card" aria-label="Filter by date">
+        {% if error %}
+        <div class="auth-error" role="alert">{{ error }}</div>
+        {% endif %}
+        <div class="profile-filter-controls">
+            <nav class="profile-presets" aria-label="Date presets">
+                {% for preset in presets %}
+                <a href="{{ url_for('profile', date_from=preset.date_from, date_to=preset.date_to) }}" class="profile-preset{% if preset.active %} is-active{% endif %}"{% if preset.active %} aria-current="true"{% endif %}>{{ preset.label }}</a>
+                {% endfor %}
+            </nav>
+            <form class="profile-range" method="GET" action="{{ url_for('profile') }}">
+                <div class="form-group">
+                    <label for="date_from">From</label>
+                    <input type="date" id="date_from" name="date_from" class="form-input" value="{{ date_from or '' }}">
+                </div>
+                <div class="form-group">
+                    <label for="date_to">To</label>
+                    <input type="date" id="date_to" name="date_to" class="form-input" value="{{ date_to or '' }}">
+                </div>
+                <button type="submit" class="btn-primary">Apply</button>
+            </form>
         </div>
     </section>
 
@@ -197,6 +254,10 @@
                             <td><span class="category-badge cat-{{ transaction.category|lower }}">{{ transaction.category }}</span></td>
                             <td class="profile-amount">{{ rupees(transaction.amount) }}</td>
                         </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="profile-empty">{{ empty_message }}</td>
+                        </tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -205,6 +266,7 @@
 
         <section class="profile-card">
             <h2 class="profile-heading">Spending by category</h2>
+            {% if categories %}
             <ul class="profile-categories">
                 {% for category in categories %}
                 <li class="cat-{{ category.name|lower }}">
@@ -216,6 +278,9 @@
                 </li>
                 {% endfor %}
             </ul>
+            {% else %}
+            <p class="profile-empty">{{ empty_message }}</p>
+            {% endif %}
         </section>
     </div>
 
