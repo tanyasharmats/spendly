@@ -4,6 +4,13 @@ from datetime import date, datetime
 
 from database.db import get_db
 
+# Filters on :date_from and :date_to, given as YYYY-MM-DD. Both ends are
+# inclusive, and None leaves that end open.
+IN_DATE_RANGE = """
+    (:date_from IS NULL OR date >= :date_from)
+    AND (:date_to IS NULL OR date <= :date_to)
+"""
+
 
 # ------------------------------------------------------------------ #
 # User info                                                           #
@@ -35,14 +42,24 @@ def get_user_by_id(user_id):
 # Transaction history                                                 #
 # ------------------------------------------------------------------ #
 
-def get_recent_transactions(user_id, limit=10):
+def get_recent_transactions(user_id, limit=10, date_from=None, date_to=None):
     """Return the user's latest expenses, newest first, as a list of dicts."""
     conn = get_db()
     try:
         rows = conn.execute(
-            "SELECT date, description, category, amount FROM expenses "
-            "WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT ?",
-            (user_id, limit),
+            f"""
+            SELECT date, description, category, amount
+            FROM expenses
+            WHERE user_id = :user_id AND {IN_DATE_RANGE}
+            ORDER BY date DESC, id DESC
+            LIMIT :limit
+            """,
+            {
+                "user_id": user_id,
+                "date_from": date_from,
+                "date_to": date_to,
+                "limit": limit,
+            },
         ).fetchall()
     finally:
         conn.close()
@@ -65,7 +82,7 @@ def get_recent_transactions(user_id, limit=10):
 # Summary stats                                                       #
 # ------------------------------------------------------------------ #
 
-def get_summary_stats(user_id):
+def get_summary_stats(user_id, date_from=None, date_to=None):
     """Return a dict with total_spent, transaction_count and top_category.
 
     top_category has the highest total; ties go to the first name alphabetically.
@@ -74,14 +91,14 @@ def get_summary_stats(user_id):
     try:
         # Rounded to paise, so float error cannot decide a tie.
         rows = conn.execute(
-            """
+            f"""
             SELECT category, COUNT(*) AS count, ROUND(SUM(amount), 2) AS total
             FROM expenses
-            WHERE user_id = ?
+            WHERE user_id = :user_id AND {IN_DATE_RANGE}
             GROUP BY category
             ORDER BY total DESC, category ASC
             """,
-            (user_id,),
+            {"user_id": user_id, "date_from": date_from, "date_to": date_to},
         ).fetchall()
     finally:
         conn.close()
@@ -99,7 +116,7 @@ def get_summary_stats(user_id):
 # Category breakdown                                                  #
 # ------------------------------------------------------------------ #
 
-def get_category_breakdown(user_id):
+def get_category_breakdown(user_id, date_from=None, date_to=None):
     """Return a dict with name, amount and pct per category, largest amount first.
 
     pct is a whole number. The values always total 100, unless the list is empty.
@@ -108,14 +125,14 @@ def get_category_breakdown(user_id):
     try:
         # Rounded to paise, so float error cannot decide a tie.
         rows = conn.execute(
-            """
+            f"""
             SELECT category, ROUND(SUM(amount), 2) AS total
             FROM expenses
-            WHERE user_id = ?
+            WHERE user_id = :user_id AND {IN_DATE_RANGE}
             GROUP BY category
             ORDER BY total DESC, category ASC
             """,
-            (user_id,),
+            {"user_id": user_id, "date_from": date_from, "date_to": date_to},
         ).fetchall()
     finally:
         conn.close()
